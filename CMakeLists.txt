@@ -53,3 +53,7 @@ add_test(NAME index_workflow
     COMMAND "${Python3_EXECUTABLE}" -B
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_index_workflow.py"
         --cli $<TARGET_FILE:docsearch>)
+
+# Performance benchmark executable.
+add_executable(benchmark_search benchmarks/benchmark_search.cpp)
+target_link_libraries(benchmark_search PRIVATE docsearch_lib)

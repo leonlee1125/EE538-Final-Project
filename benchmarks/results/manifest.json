@@ -1,0 +1,53 @@
+{
+  "generator_version": 1,
+  "seed": 538,
+  "min_tokens": 100,
+  "max_tokens": 300,
+  "topic_count": 32,
+  "terms_per_topic": 32,
+  "queries": {
+    "common": [
+      "common0",
+      "common1"
+    ],
+    "rare": [
+      "rare0",
+      "rare1"
+    ]
+  },
+  "corpora": [
+    {
+      "path": "1000",
+      "documents": 1000,
+      "total_tokens": 199686,
+      "mean_tokens": 199.686,
+      "sha256": "836539ad6bb6bcd29b71aef92dc5e7ec68bb074dfcb527e4397d402a28767f12",
+      "common_bm25_candidates": 1000,
+      "rare_bm25_candidates": 10,
+      "common_and_matches": 1000,
+      "rare_and_matches": 1
+    },
+    {
+      "path": "10000",
+      "documents": 10000,
+      "total_tokens": 1991767,
+      "mean_tokens": 199.1767,
+      "sha256": "ec0b4fc6210cb27b4379d33f8a354136ce90750ccfbbe0c39360b285ead058ec",
+      "common_bm25_candidates": 10000,
+      "rare_bm25_candidates": 100,
+      "common_and_matches": 10000,
+      "rare_and_matches": 10
+    },
+    {
+      "path": "100000",
+      "documents": 100000,
+      "total_tokens": 20018405,
+      "mean_tokens": 200.18405,
+      "sha256": "1f069068466267debc690a4e80b517f93c87a39b6d07231fc9e8b893a3a67675",
+      "common_bm25_candidates": 100000,
+      "rare_bm25_candidates": 1000,
+      "common_and_matches": 100000,
+      "rare_and_matches": 100
+    }
+  ]
+}
