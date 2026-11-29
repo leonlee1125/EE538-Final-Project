@@ -2,11 +2,26 @@
 #include "docsearch/Tokenizer.hpp"
 
 #include <algorithm>
-#include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <stdexcept>
+#include <unordered_set>
+#include <utility>
 
 namespace docsearch {
+namespace {
+
+std::string readFile(const std::filesystem::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    if (!in) {
+        throw std::runtime_error("could not open document '" + file.string() + "'");
+    }
+    std::stringstream buffer;
+    buffer << in.rdbuf();
+    return buffer.str();
+}
+
+}  // namespace
 
 const std::vector<Posting>& InvertedIndex::postings(std::string_view term) const {
     static const std::vector<Posting> empty;
@@ -28,45 +43,74 @@ double InvertedIndex::averageDocumentLength() const {
     return static_cast<double>(totalLength_) / static_cast<double>(docs_.size());
 }
 
-void InvertedIndex::buildFromFolder(const std::string& folder) {
-    std::vector<std::string> paths;
+void InvertedIndex::buildFromFolder(const std::filesystem::path& folder) {
+    if (!std::filesystem::is_directory(folder)) {
+        throw std::runtime_error("'" + folder.string() + "' is not a folder");
+    }
+
+    std::vector<std::filesystem::path> paths;
     for (const auto& entry : std::filesystem::directory_iterator(folder)) {
-        if (entry.path().extension() == ".txt")
-            paths.push_back(entry.path().string());
+        if (entry.is_regular_file() && entry.path().extension() == ".txt")
+            paths.push_back(entry.path());
     }
     std::sort(paths.begin(), paths.end());
 
+    InvertedIndex fresh;
+    DocId id = 1;
     for (const auto& p : paths) {
-        std::ifstream in(p);
-        std::stringstream buffer;
-        buffer << in.rdbuf();
-        addDocument(nextId_, buffer.str(), p);
+        fresh.indexText(id++, readFile(p));
     }
+    *this = std::move(fresh);
 }
 
-void InvertedIndex::addDocument(DocId id, const std::string& text, const std::string& path) {
+void InvertedIndex::addDocument(DocId id, const std::filesystem::path& file) {
+    if (id == 0) throw std::invalid_argument("document ID must be positive");
+    if (docs_.count(id)) {
+        throw std::invalid_argument("document " + std::to_string(id) + " already exists");
+    }
+    indexText(id, readFile(file));
+}
+
+void InvertedIndex::replaceDocument(DocId id, const std::filesystem::path& file) {
+    if (!docs_.count(id)) {
+        throw std::invalid_argument("document " + std::to_string(id) + " does not exist");
+    }
+    std::string text = readFile(file);
+    unindex(id);
+    indexText(id, text);
+}
+
+void InvertedIndex::removeDocument(DocId id) {
+    if (!docs_.count(id)) {
+        throw std::invalid_argument("document " + std::to_string(id) + " does not exist");
+    }
+    unindex(id);
+}
+
+void InvertedIndex::indexText(DocId id, const std::string& text) {
     std::vector<std::string> tokens = tokenize(text);
 
     DocRecord info;
-    info.path = path;
     info.length = tokens.size();
     for (const auto& word : tokens) info.termCounts[word]++;
 
     for (const auto& [word, count] : info.termCounts) {
         std::vector<Posting>& list = terms_.getOrCreate(word);
-        list.push_back(Posting{id, count});
-        std::sort(list.begin(), list.end(),
-                  [](const Posting& a, const Posting& b) { return a.doc_id < b.doc_id; });
+        if (list.empty() || list.back().doc_id < id) {
+            list.push_back(Posting{id, count});
+        } else {
+            auto pos = std::lower_bound(list.begin(), list.end(), id,
+                [](const Posting& p, DocId target) { return p.doc_id < target; });
+            list.insert(pos, Posting{id, count});
+        }
     }
 
     totalLength_ += info.length;
-    docs_[id] = info;
-    if (id >= nextId_) nextId_ = id + 1;
+    docs_[id] = std::move(info);
 }
 
-bool InvertedIndex::removeDocument(DocId id) {
+void InvertedIndex::unindex(DocId id) {
     auto it = docs_.find(id);
-    if (it == docs_.end()) return false;
     const DocRecord& info = it->second;
 
     for (const auto& entry : info.termCounts) {
@@ -74,9 +118,9 @@ bool InvertedIndex::removeDocument(DocId id) {
         std::vector<Posting>* list = terms_.find(word);
         if (!list) continue;
 
-        list->erase(std::remove_if(list->begin(), list->end(),
-                        [id](const Posting& p) { return p.doc_id == id; }),
-                    list->end());
+        auto pos = std::lower_bound(list->begin(), list->end(), id,
+            [](const Posting& p, DocId target) { return p.doc_id < target; });
+        if (pos != list->end() && pos->doc_id == id) list->erase(pos);
 
         if (list->empty()) {
             terms_.erase(word);
@@ -85,22 +129,80 @@ bool InvertedIndex::removeDocument(DocId id) {
 
     totalLength_ -= info.length;
     docs_.erase(it);
-    return true;
 }
 
-bool InvertedIndex::replaceDocument(DocId id, const std::string& text) {
-    auto it = docs_.find(id);
-    if (it == docs_.end()) return false;
-    std::string path = it->second.path;
+IndexSnapshot InvertedIndex::exportSnapshot() const {
+    IndexSnapshot snapshot;
 
-    removeDocument(id);
-    addDocument(id, text, path);
-    return true;
+    snapshot.documents.reserve(docs_.size());
+    for (const auto& [id, info] : docs_) {
+        snapshot.documents.push_back(DocumentInfo{id, info.length});
+    }
+    std::sort(snapshot.documents.begin(), snapshot.documents.end(),
+              [](const DocumentInfo& a, const DocumentInfo& b) { return a.doc_id < b.doc_id; });
+
+    std::vector<std::string> words = terms_.keys();
+    std::sort(words.begin(), words.end());
+    snapshot.terms.reserve(words.size());
+    for (const auto& w : words) {
+        snapshot.terms.push_back(TermEntry{w, *terms_.find(w)});
+    }
+    return snapshot;
+}
+
+void InvertedIndex::restoreSnapshot(const IndexSnapshot& snapshot) {
+    InvertedIndex fresh;
+
+    for (const auto& doc : snapshot.documents) {
+        if (doc.doc_id == 0)
+            throw std::invalid_argument("snapshot contains document ID zero");
+        if (!fresh.docs_.emplace(doc.doc_id, DocRecord{doc.length, {}}).second)
+            throw std::invalid_argument("snapshot contains duplicate document IDs");
+        fresh.totalLength_ += doc.length;
+    }
+
+    std::unordered_map<DocId, std::size_t> counted;
+    std::unordered_set<std::string> seenTerms;
+
+    for (const auto& entry : snapshot.terms) {
+        if (entry.term.empty())
+            throw std::invalid_argument("snapshot contains an empty term");
+        if (!seenTerms.insert(entry.term).second)
+            throw std::invalid_argument("snapshot contains duplicate terms");
+        if (entry.postings.empty())
+            throw std::invalid_argument("snapshot contains a term with no postings");
+
+        for (std::size_t i = 0; i < entry.postings.size(); ++i) {
+            const Posting& p = entry.postings[i];
+            if (p.term_frequency == 0)
+                throw std::invalid_argument("snapshot contains a zero term frequency");
+            if (i > 0 && entry.postings[i - 1].doc_id >= p.doc_id)
+                throw std::invalid_argument("snapshot postings must have unique, ascending document IDs");
+
+            auto doc = fresh.docs_.find(p.doc_id);
+            if (doc == fresh.docs_.end())
+                throw std::invalid_argument("snapshot posting refers to an unknown document ID");
+
+            doc->second.termCounts[entry.term] = p.term_frequency;
+            counted[p.doc_id] += p.term_frequency;
+        }
+        fresh.terms_.getOrCreate(entry.term) = entry.postings;
+    }
+
+    for (const auto& [id, info] : fresh.docs_) {
+        auto c = counted.find(id);
+        const std::size_t sum = c == counted.end() ? 0 : c->second;
+        if (sum != info.length)
+            throw std::invalid_argument("snapshot term frequencies do not match a document length");
+    }
+
+    *this = std::move(fresh);
 }
 
 bool InvertedIndex::checkInvariants() const {
     for (const auto& word : terms_.keys()) {
         const std::vector<Posting>& list = *terms_.find(word);
+        if (list.empty()) return false;
         for (std::size_t i = 1; i < list.size(); ++i) {
             if (list[i - 1].doc_id >= list[i].doc_id) return false;
         }

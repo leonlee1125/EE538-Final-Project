@@ -7,10 +7,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Shared search-engine implementation.
-# Add InvertedIndex.cpp and Tokenizer.cpp when those files are merged.
 add_library(docsearch_lib
     src/IndexStore.cpp
+    src/InvertedIndex.cpp
     src/SearchEngine.cpp
+    src/TermHashTable.cpp
+    src/Tokenizer.cpp
 )
 
 # Public headers are stored under include/docsearch.
