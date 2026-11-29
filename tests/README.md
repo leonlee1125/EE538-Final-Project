@@ -97,3 +97,37 @@ Snapshot validation covers:
 After each rejected restore, the original snapshot, document statistics,
 AND results, and BM25 results must remain unchanged.
 These tests use numeric metadata without allocating huge document buffers.
+
+## Run the complete test suite
+
+Requirements: CMake 3.16 or newer, a C++17 compiler, and Python 3.
+The Python tests use only the standard library.
+
+From the repository root:
+
+    cmake -S . -B /tmp/ee538-build -DCMAKE_BUILD_TYPE=Debug
+    cmake --build /tmp/ee538-build -j2
+    ctest --test-dir /tmp/ee538-build --output-on-failure
+
+CTest runs five test groups:
+
+- persistence: index serialization and persistence tests.
+- snapshot_validation: snapshot validation and arithmetic overflow checks.
+- search_reference: 660 AND/BM25 comparisons against an independent Python reference, including Heap and FullSort.
+- document_ids: production CLI folder indexing and document ID assignment.
+- index_workflow: 3,050 production CLI search comparisons against the Python reference.
+
+The workflow test covers additions, replacements, deletions, ID reuse,
+empty documents, an empty index, repeated query terms, case and punctuation,
+different K values, and fixed-seed random updates.
+It also exercises hash table resizing with 2,200 distinct terms,
+save/load restoration, and loading in a fresh process.
+
+Rejected commands include duplicate IDs, missing files or documents,
+invalid folders, malformed snapshots, invalid snapshot references,
+and zero K. Search results are checked after each rejected command
+to verify that the existing index is preserved.
+
+Document IDs and result ordering must match exactly.
+BM25 scores use relative tolerance 1e-10 and absolute tolerance 1e-12.
+Temporary test files are automatically removed.

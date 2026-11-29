@@ -32,3 +32,24 @@ add_test(NAME persistence COMMAND test_persistence)
 add_executable(test_snapshot_validation tests/test_snapshot_validation.cpp)
 target_link_libraries(test_snapshot_validation PRIVATE docsearch_lib)
 add_test(NAME snapshot_validation COMMAND test_snapshot_validation)
+
+# Python reference and production CLI integration tests.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+add_executable(search_driver tests/search_driver.cpp)
+target_link_libraries(search_driver PRIVATE docsearch_lib)
+
+add_test(NAME search_reference
+    COMMAND "${Python3_EXECUTABLE}" -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/compare_search.py"
+        --driver $<TARGET_FILE:search_driver>)
+
+add_test(NAME document_ids
+    COMMAND "${Python3_EXECUTABLE}" -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_document_ids.py"
+        --cli $<TARGET_FILE:docsearch>)
+
+add_test(NAME index_workflow
+    COMMAND "${Python3_EXECUTABLE}" -B
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_index_workflow.py"
+        --cli $<TARGET_FILE:docsearch>)
