@@ -75,3 +75,25 @@ python3 -B tests/test_document_ids.py
 ```
 
 Expected final output: All document ID tests passed.
+
+## Snapshot validation tests with CMake
+
+Requires CMake 3.16 or newer and a C++17 compiler.
+Run from the repository root:
+
+    cmake -S . -B /tmp/ee538-build -DCMAKE_BUILD_TYPE=Debug
+    cmake --build /tmp/ee538-build -j2
+    ctest --test-dir /tmp/ee538-build --output-on-failure
+
+The persistence and snapshot_validation test groups must pass.
+
+Snapshot validation covers:
+- Restoring a valid snapshot.
+- Rejecting overflow in the total document length.
+- Rejecting overflow in a document's term-frequency sum.
+- Rejecting term frequencies exceeding the declared document length.
+- Accepting the exact size_t upper boundary.
+
+After each rejected restore, the original snapshot, document statistics,
+AND results, and BM25 results must remain unchanged.
+These tests use numeric metadata without allocating huge document buffers.

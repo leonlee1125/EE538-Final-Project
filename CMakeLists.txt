@@ -27,3 +27,8 @@ enable_testing()
 add_executable(test_persistence src/test_persistence.cpp)
 target_link_libraries(test_persistence PRIVATE docsearch_lib)
 add_test(NAME persistence COMMAND test_persistence)
+
+# Snapshot validation and overflow tests.
+add_executable(test_snapshot_validation tests/test_snapshot_validation.cpp)
+target_link_libraries(test_snapshot_validation PRIVATE docsearch_lib)
+add_test(NAME snapshot_validation COMMAND test_snapshot_validation)

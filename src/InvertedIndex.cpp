@@ -1,6 +1,7 @@
 #include "docsearch/InvertedIndex.hpp"
 #include "docsearch/Tokenizer.hpp"
 
+#include <limits>
 #include <algorithm>
 #include <fstream>
 #include <sstream>
@@ -158,6 +159,9 @@ void InvertedIndex::restoreSnapshot(const IndexSnapshot& snapshot) {
             throw std::invalid_argument("snapshot contains document ID zero");
         if (!fresh.docs_.emplace(doc.doc_id, DocRecord{doc.length, {}}).second)
             throw std::invalid_argument("snapshot contains duplicate document IDs");
+        if (doc.length > std::numeric_limits<std::size_t>::max() - fresh.totalLength_) {
+            throw std::invalid_argument("snapshot total document length overflows");
+        }
         fresh.totalLength_ += doc.length;
     }
 
@@ -184,7 +188,18 @@ void InvertedIndex::restoreSnapshot(const IndexSnapshot& snapshot) {
                 throw std::invalid_argument("snapshot posting refers to an unknown document ID");
 
             doc->second.termCounts[entry.term] = p.term_frequency;
-            counted[p.doc_id] += p.term_frequency;
+            auto& countedLength = counted[p.doc_id];
+            if (p.term_frequency >
+                std::numeric_limits<std::size_t>::max() - countedLength) {
+                throw std::invalid_argument(
+                    "snapshot document term-frequency sum overflows");
+            }
+            countedLength += p.term_frequency;
+
+            if (countedLength > doc->second.length) {
+                throw std::invalid_argument(
+                    "snapshot term frequencies exceed a document length");
+            }
         }
         fresh.terms_.getOrCreate(entry.term) = entry.postings;
     }
