@@ -1,0 +1,4 @@
+documents,repetitions,build_process_peak_rss_kib_median,whole_process_peak_rss_kib_max,saved_index_bytes
+1000,5,19968,19968,230487
+10000,5,43264,46848,2481693
+100000,5,372752,412892,28125926

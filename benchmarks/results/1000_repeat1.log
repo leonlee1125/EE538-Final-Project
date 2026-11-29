@@ -1,0 +1,4 @@
+Building index: "/tmp/ee538-benchmark-data/1000"
+Measuring common query, 1000 documents
+Measuring rare query, 1000 documents
+PASS: benchmark correctness checks, repeat 1
