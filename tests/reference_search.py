@@ -14,17 +14,17 @@ def read_documents(folder):
     if not folder.is_dir():
         raise ValueError(f"Folder does not exist: {folder}")
 
+    # Match C++ buildFromFolder:
+    # sort .txt file paths and assign IDs starting from 1.
+    paths = sorted(
+        path
+        for path in folder.iterdir()
+        if path.is_file() and path.suffix == ".txt"
+    )
+
     documents = {}
 
-    for path in sorted(folder.glob("*.txt")):
-        match = re.fullmatch(r"D([0-9]+)", path.stem)
-        if match is None:
-            raise ValueError(f"Expected a filename like D1.txt: {path.name}")
-
-        doc_id = int(match.group(1))
-        if doc_id in documents:
-            raise ValueError(f"Duplicate document ID: {doc_id}")
-
+    for doc_id, path in enumerate(paths, start=1):
         text = path.read_text(encoding="utf-8")
         documents[doc_id] = Counter(tokenize(text))
 
