@@ -1,0 +1,18 @@
+build tests/fixtures/basic
+search --and "heap queue"
+search --top 2 "heap"
+add 9 tests/fixtures/basic/D3.txt
+search --and "graph"
+replace 9 tests/fixtures/basic/D2.txt
+search --and "graph"
+search --and "heap sorting"
+delete 2
+search --and "heap sorting"
+save @SNAPSHOT@
+delete 9
+search --and "heap sorting"
+load @SNAPSHOT@
+search --and "heap sorting"
+delete 999
+search --and "heap sorting"
+quit
