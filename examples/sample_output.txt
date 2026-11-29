@@ -1,0 +1,41 @@
+Local Document Search Engine
+Enter 'help' to list commands.
+docsearch> build tests/fixtures/basic
+Index built from tests/fixtures/basic
+docsearch> search --and "heap queue"
+1
+docsearch> search --top 2 "heap"
+2 0.64625499021288635
+1 0.47000362924573552
+docsearch> add 9 tests/fixtures/basic/D3.txt
+Document 9 added
+docsearch> search --and "graph"
+3
+9
+docsearch> replace 9 tests/fixtures/basic/D2.txt
+Document 9 replaced
+docsearch> search --and "graph"
+3
+docsearch> search --and "heap sorting"
+2
+9
+docsearch> delete 2
+Document 2 deleted
+docsearch> search --and "heap sorting"
+9
+docsearch> save "<temporary-directory>/index.txt"
+Index saved to <temporary-directory>/index.txt
+docsearch> delete 9
+Document 9 deleted
+docsearch> search --and "heap sorting"
+[no matches]
+docsearch> load "<temporary-directory>/index.txt"
+Index loaded from <temporary-directory>/index.txt
+docsearch> search --and "heap sorting"
+9
+docsearch> delete 999
+Error: document 999 does not exist
+docsearch> search --and "heap sorting"
+9
+docsearch> quit
+PASS: build, AND/BM25, add, replace, delete, save/load, and error recovery.
