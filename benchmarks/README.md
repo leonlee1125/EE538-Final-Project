@@ -22,8 +22,7 @@ python3 -B benchmarks/run_benchmarks.py \
 ```
 
 The checked-in `results/` folder preserves the original run. Use a different
-output folder for reproduction. Large generated corpora, executables, and
-temporary snapshot files do not need to be committed.
+output folder for reproduction.
 
 ## Dataset and experimental factors
 
@@ -62,28 +61,31 @@ checks the expected candidate counts and AND document IDs.
 | workload | 100 searches, or 90 searches and 10 replaceDocument calls |
 | update_cycle | Ten add/replace/delete cycles: 30 operations in total |
 
-Search, AND, and selector timing uses batches of
-max(10, min(100, floor(100000/N))) calls, giving batches of 100, 10, and 10 at
-the default scales. Search and selector policies receive an untimed warm-up.
-The method order alternates between process repetitions. Each row records
-batch elapsed time and elapsed time divided by the number of operations.
-The benchmark consumes results to preserve observable work. Correctness
-checks and CSV output occur outside timed regions.
+We measure several calls together and divide the total time by the
+number of calls. Each batch contains 100 calls for 1,000 documents,
+and 10 calls for 10,000 or 100,000 documents. Search and selection
+methods run a warm-up before timing. We alternate which method runs
+first across repetitions. Results are used to prevent the compiler
+from removing the work. Correctness checks and CSV output are not timed.
 
-The selection model uses the project's custom MinHeap and the same ranking
-and tie-breaking rules as the production selector. It is a separate copy of
-the selection algorithm, operating on identical candidates shuffled with
-mt19937 seed 538. It excludes scoring and is not an instrumented measurement
-of the production function. In particular, production scores are traversed
-through an unordered map, while this model traverses a shuffled vector.
+The selection-only experiment starts with precomputed scores, so it
+does not include BM25 scoring. Both methods receive the same shuffled
+candidates, using random seed 538. It uses our custom MinHeap and the
+same ranking rules as production search. However, it reads candidates
+from a vector, while production search reads scores from an
+unordered_map. Its timing therefore measures a separate selection
+model, rather than the full search function.
 
-The mixed workload replaces IDs 1..10, one replacement after each nine
-searches. Replacement file IO and tokenization are included. The replacement
-has 202 tokens, including both common and both rare terms. Original documents
-are restored outside timing before the next case. These replacements change
-lengths, term frequencies, and the rare-query candidate distribution.
-The update-cycle case adds a new ID at the end, replaces it, and removes it;
-its mean is over all 30 operations, not a separate estimate of each API call.
+The mixed workload performs nine searches followed by one document
+replacement, repeating this pattern for document IDs 1–10. Replacement
+time includes reading the file, tokenization, and index updates. The
+replacement contains 202 tokens, including the common and rare query
+terms. Original documents are restored outside timing before the next
+case.
+
+The update-cycle experiment repeatedly adds, replaces, and deletes a
+document. Its result is the average time across all 30 operations,
+rather than a separate time for each operation type.
 
 ## Results and provenance
 
@@ -121,12 +123,18 @@ on real-world text or arbitrary update patterns.
 ## Optional figure regeneration
 
 The plotting helper requires Matplotlib; it is not required for benchmarks.
-To recreate the checked-in figure from the checked-in CSV data:
+To recreate all checked-in figures from the checked-in CSV data:
 
 ```bash
 python3 -B benchmarks/plot_results.py \
   --results benchmarks/results --output benchmarks/figures
 ```
 
-The figure plots production search batch means at K=20. Points are medians
+The helper creates `search_k5`, `search_k20`, and `search_k100`, each with
+common and rare query panels, plus the six-panel overview `search_all_k`.
+Every figure is saved as PNG, SVG, and PDF. All figures use production search
+batch means, including BM25 scoring and Top-K selection. Points are medians
 and shading shows the minimum-to-maximum range across five repetitions.
+Both axes are logarithmic. In the overview, vertical scales are shared within
+each query column so the three K values can be compared directly; common
+and rare query columns have different ranges. No benchmark rerun is needed.

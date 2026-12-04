@@ -43,16 +43,13 @@ Document IDs and result order must match exactly.
 Scores are compared with relative tolerance 1e-10 and
 absolute tolerance 1e-12.
 
-## Scope
+## Search-driver test scope
 
-The C++ driver uses a test-only IndexView adapter.
-Python tokenizes the input before sending it to C++.
+The C++ driver uses a test-only IndexView adapter and receives
+tokens from Python. These comparisons test search and ranking.
+Production tokenization, indexing, updates, persistence, and CLI
+behavior are covered by the integration tests below.
 
-These tests validate search and ranking behavior.
-They do not yet validate the production tokenizer, custom hash table,
-incremental updates, snapshot save/load, or CLI.
-
-The 660 comparisons are correctness checks, not performance measurements.
 ## Document ID rules and integration test
 
 When building from a folder, both C++ and Python sort the paths of
@@ -76,16 +73,7 @@ python3 -B tests/test_document_ids.py
 
 Expected final output: All document ID tests passed.
 
-## Snapshot validation tests with CMake
-
-Requires CMake 3.16 or newer and a C++17 compiler.
-Run from the repository root:
-
-    cmake -S . -B /tmp/ee538-build -DCMAKE_BUILD_TYPE=Debug
-    cmake --build /tmp/ee538-build -j2
-    ctest --test-dir /tmp/ee538-build --output-on-failure
-
-The persistence and snapshot_validation test groups must pass.
+## Snapshot validation
 
 Snapshot validation covers:
 - Restoring a valid snapshot.

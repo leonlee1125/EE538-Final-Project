@@ -51,9 +51,6 @@ before manually entering save/load commands.
 | Correctness evidence | tests/README.md and five CTest groups | Independent full-scan reference; mutation comparisons; invalid snapshots and overflow |
 | Measurements | benchmarks/README.md and RESULTS.md | Three scales; query frequency; K; mixed updates; repeated timings and limitations |
 
-Each member should explain the implementation they contributed and how it
-fits the shared interfaces. Review any integration changes made to that
-component before the demonstration.
 
 ## Explain the measured result accurately
 
@@ -63,9 +60,3 @@ Both policies compute scores for all matching candidates. Heap reduces the
 work used to select the best K results; it does not avoid all candidate
 scoring. FullSort can be faster when the candidate set is small or K retains
 nearly all candidates.
-
-The much larger selection-model speedup excludes scoring and is not an
-end-to-end search result. Also explain that p95 summarizes five batch means,
-memory is process peak RSS, and the data is synthetic. This guide does not
-assume a presentation duration; use the final course announcement for the
-actual demonstration format and schedule.

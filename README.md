@@ -174,10 +174,7 @@ the supplied figures.
 | Reproducible experiments | Fixed seed and checksums; three scales; factors beyond size; repeated timings; raw data, resources, and provenance | benchmarks/README.md; RESULTS.md; results/ |
 | Sample input/output and demonstration | Checked CLI command sequence and code walkthrough guide | examples/ and docs/DEMO.md |
 
-File names in the table refer to the corresponding `include/docsearch/`,
-`src/`, `tests/`, or `benchmarks/` directories. TopKMethod is an explicit
-policy parameter rather than a hierarchy of strategy objects: the scoring
-and interface are shared, and only the final selection method varies.
+File names in the table refer to the corresponding `include/docsearch/`,`src/`, `tests/`, or `benchmarks/` directories. Heap and FullSort share the same scoring logic and differ only in how they select the top K results.
 
 ## Team contributions
 
@@ -187,25 +184,12 @@ and interface are shared, and only the final selection method varies.
 | ShunPing Li | AND/BM25 search, templated heap, FullSort comparison, independent Python reference, integration/overflow tests and fixes, benchmark tooling and analysis, and project documentation |
 | Cindy Zhou | CLI, index serialization/persistence, initial CMake configuration, and persistence tests |
 
-The repository history provides contribution evidence. Benchmark tooling
-and later CTest integration were added during project integration.
-
-AI assistance was used for implementation suggestions, test and benchmark
-code, documentation, and interpretation of measured results. Correctness
-claims are supported by the retained tests. Recorded benchmark timings were
-measured by running the project on the team's machine, not estimated by AI.
+AI assistance was used for implementation suggestions, tests,
+benchmark scripts, documentation, and analysis. Results were verified
+through tests and measurements on the team's machine.
 
 ## Submission version
 
-Submit the shared repository link with a fixed full commit or release tag.
-After all submission materials are committed, obtain the full commit with:
-
-```bash
-git rev-parse HEAD
-```
-
-Record that value in the course submission. To reproduce that version,
-check out the submitted commit and follow the build, test, demonstration,
-and experiment commands above. The written report is a separate course
-deliverable; the detailed benchmark analysis here supplies its measurement
-evidence. Use the course's final announcement for demonstration logistics.
+The final commit SHA is provided in the course submission.
+To reproduce the submitted version, check out that commit and follow
+the build, test, and experiment instructions above.

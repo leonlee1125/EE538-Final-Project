@@ -28,12 +28,6 @@ reproduction commands are in [README.md](README.md).
 - Compiler: GCC 13.3.0; C++17; CMake 3.28.3; Python 3.12.3.
 - Build: Release, `-O3 -DNDEBUG`; benchmark executes sequentially.
 - Run: November 29, 2026, 10:18–10:19 UTC.
-- Base commit: `f47199892941cb02dbb748ba9dc7ea6c3a35eb06`.
-- Working tree during measurement: CMake modified; benchmarks untracked.
-  This base commit alone does not identify the complete benchmark source.
-  The recorded source hashes identify the files used for measurement; retain
-  the benchmark source alongside these results in the submitted repository.
-- Executable SHA-256: `7544c2a22d2a17c59230bbb416401aa0064625421a35493c8b2954dff20fa80b`.
 
 ## Production BM25 search
 
@@ -85,7 +79,7 @@ candidates. At 100,000 documents, common query, K=20, its medians are
 This is a model of the selection stage, not a production-function speedup:
 the production search medians for that case differ by 1.85x. The model omits
 scoring and hash-map access, and candidate traversal differs from production.
-Do not label the 90.63x ratio as an end-to-end search improvement.
+
 
 For M candidates and K smaller than M, bounded-heap selection takes
 O(M log K + K log K) time including ranked output, while FullSort takes
@@ -158,10 +152,7 @@ At 100,000 documents, K=20:
 | rare | heap | 0.080000 | 0.084376 | 0.059804 | 0.084547 |
 | rare | full_sort | 0.089644 | 0.101647 | 0.070112 | 0.102404 |
 
-The common-query Heap batch means range from 10.40 to 25.09 ms. Retain this
-variation when discussing the 12.66 ms median. p95 is linearly interpolated
-from only five process batch means, so it is close to the maximum. It is
-not the p95 of individual search requests or a confidence bound.
+The common-query Heap batch means range from 10.40 to 25.09 ms. p95 is linearly interpolated from only five process batch means, so it is close to the maximum. It is not the p95 of individual search requests or a confidence bound.
 
 The experiment uses one synthetic generator, two query pairs, one machine,
 and sequential runs. It does not control OS scheduling, CPU frequency, or
@@ -171,11 +162,18 @@ update streams require additional measurements before generalizing.
 
 ## Figure and source data
 
-![Production BM25 search at K=20](figures/search_k20.png)
+![Production BM25 search at K=5, 20, and 100](figures/search_all_k.png)
 
 Points show medians of process batch means; shading shows minimum-to-maximum
-variation. Both axes use logarithmic scales. The two panels use different
-y-axis ranges. The selection model is excluded from this figure.
+variation. Rows show K=5, 20, and 100; columns show common and rare queries.
+Both axes use logarithmic scales. Vertical scales are shared within each
+column; common and rare queries use different y-axis ranges. The selection
+model is excluded from this figure.
+
+Individual two-panel figures: [K=5](figures/search_k5.png),
+[K=20](figures/search_k20.png), and [K=100](figures/search_k100.png).
+Each figure is also available as SVG and PDF. Regenerate them with the command
+in [the benchmark guide](README.md#optional-figure-regeneration).
 
 Evidence: [raw measurements](results/raw.csv), [summaries](results/summary.csv),
 [ratios](results/speedups.csv), [resources](results/resources.csv),
